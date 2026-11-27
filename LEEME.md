@@ -18,6 +18,10 @@ Todo queda asociado a su nombre en la base de datos de Firebase, así que al ent
 - **Profesor (tú):** entras con un código. Pasas lista; al pulsar PRESENTE el alumno recibe 1 cupón (máximo 2 guardados) y suena «El alumno … ha recibido un cupón». También gestionas peticiones (estados, entrega con enlace), alumnos y tareas del día.
 - **Cuadro:** el alumno toca el cuadro (o el botón MI CUADRO) y elige una imagen del ordenador o de la galería del móvil. La app la recorta a 4:3 y la reduce (máximo 480×360, JPEG) sin filtros, así se ve nítida y ocupa poco. Las imágenes se guardan aparte de los demás datos (`bc/photos`) y solo se descargan cuando hacen falta. En la pestaña CLASE ves la miniatura de cada alumno y puedes pulsar QUITAR CUADRO.
 - **Cupón:** 1 cupón = 1 petición. Estados: Enviado, Recibido, En proceso, Rehaciéndose, Entregado.
+- **Juego SALTA Y ASPIRA (botón ★ JUGAR):** plataformas multijugador al estilo «aspirar y flotar» con el avatar de cada alumno. El escenario es el propio fondo de la app: se camina por el suelo nevado y las crestas de las montañas, se sube a las ramas de los pinos y se flota por el cielo. Las estrellas grandes del cielo se aspiran (cada una vale 1 punto y reaparece a los 15 s); con la boca llena se puede escupir la estrella a un rival (le quitas una) o tragarla. También puedes aspirar a otro jugador si se acerca demasiado. Hay 6 salas de hasta 6 jugadores; quien va en cabeza lleva una corona.
+  - Controles: ← → (o A D) andar · ↑ / ESPACIO / Z saltar y, en el aire, pulsar varias veces para flotar · X o J (mantener) aspirar; con la boca llena, X escupe · ↓ / S bajar de una plataforma o tragar · ESC salir. Funciona con mando, y en móvil/tableta aparecen botones en pantalla (mejor en horizontal).
+  - Se sincroniza en tiempo real con la misma base de datos de Firebase (`bc/game/sala1` … `sala6`), unas 9 actualizaciones por segundo por jugador. Sin Firebase solo funciona entre pestañas del mismo navegador (útil para probar).
+  - Todos ven el mismo escenario: en modo juego el fondo se dibuja siempre a 384×216 píxeles y se escala a la pantalla.
 
 ## Probarla ahora
 
@@ -75,4 +79,5 @@ Es una app de aula, no un sistema con seguridad real:
 
 - La voz usa el sintetizador del navegador del profesor; suena por el altavoz de tu dispositivo. Los navegadores solo la permiten tras pulsar un botón, y así funciona aquí.
 - La música son melodías originales generadas con el navegador; empieza tras el primer toque en la pantalla.
-- Los datos se actualizan cada 4 segundos.
+- Los datos se actualizan cada 4 segundos (el juego va aparte, en tiempo real).
+- El juego consume más datos de Firebase que el resto de la app. El plan gratuito de Firebase admite 100 conexiones a la vez y 10 GB de descarga al mes: cada sala llena gasta unos 150-300 MB por hora, así que una clase de 25 alumnos jugando a la vez gasta alrededor de 1 GB por hora. Eso da para unas 8-10 horas de juego con toda la clase al mes; puedes ver el consumo en la consola de Firebase, en «Realtime Database → Uso».
