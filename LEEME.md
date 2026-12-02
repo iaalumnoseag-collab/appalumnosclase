@@ -23,6 +23,36 @@ Todo queda asociado a su nombre en la base de datos de Firebase, así que al ent
   - Se sincroniza en tiempo real con la misma base de datos de Firebase (`bc/game/sala1` … `sala6`), unas 9 actualizaciones por segundo por jugador. Sin Firebase solo funciona entre pestañas del mismo navegador (útil para probar).
   - Todos ven el mismo escenario: en modo juego el fondo se dibuja siempre a 384×216 píxeles y se escala a la pantalla.
 
+## Modo AGENCIA (Fase 2)
+
+En la pantalla de entrada hay dos pestañas: **ALUMNOS** (la app de siempre) y **AGENCIA**. Quien entra por AGENCIA ve una planta de oficinas en píxel art con toda la clase en directo. Desde la habitación también se llega con el botón AGENCIA, y desde la agencia se vuelve con MI HABITACIÓN.
+
+- **Zonas:** central, diseño, marketing, producción e IA. Cada alumno se sienta en la zona de la fase en la que está su grupo. Cuando el grupo marca una fase como TERMINADA, sus miembros se levantan y caminan hasta la zona siguiente.
+- **Las 12 fases** (las de la presentación) y su zona:
+  1. Investigación de mercado → Marketing
+  2. Briefing → Central
+  3. Conceptualización → Central
+  4. Identidad visual → Diseño
+  5. Diseño UX/UI → Diseño
+  6. Preproducción → Producción
+  7. Producción con IA → IA
+  8. Prototipado funcional → Producción
+  9. Testing y optimización → IA
+  10. Marketing y publicidad → Marketing
+  11. Modelo de negocio → Marketing
+  12. Presentación empresarial → Central
+
+  Los alumnos sin grupo y los grupos que han terminado se sientan en la zona central.
+- **Conectado / desconectado:** se ve conectado quien tiene la app abierta en ese momento (aparece a color, con la pantalla encendida y trabajando). Los demás salen como una figura gris dormida. La app envía un aviso cada 25 segundos y, si pasan 75 segundos sin aviso, el alumno pasa a desconectado.
+- **Grupos:** los crea el profesor en PANEL → pestaña AGENCIA (nombre, proyecto y miembros). Desde ahí también se añaden o quitan miembros, se renombra, se cambia el color o se borra un grupo.
+- **Carpeta de Drive:** cada grupo pega en MI GRUPO el enlace de su carpeta de Google Drive y, para cada uno de los 8 entregables, el enlace a su archivo. Recomendación: una subcarpeta por entregable (01 Briefing … 08 Presentación comercial) y compartirla como «Cualquier persona con el enlace: lector», para que los demás grupos puedan abrirla.
+- **Estadísticas:** progreso (fases terminadas), entregables enlazados (de 8), miembros conectados, acciones de los últimos 7 días, última actividad y tiempo en la fase actual. Salen de lo que el grupo marca en la app, no de leer Drive (leer Drive exigiría que cada alumno iniciara sesión con Google). Cada grupo tiene un registro de sus últimos 40 cambios.
+- **Roles:** cada miembro del grupo tiene un rol de una sección: Diseño, Marketing, Producción o IA. Lo eligen los propios miembros en MI GRUPO (o el profesor en su panel). El rol se ve en las fichas y, en la oficina, como un cuadradito de color en la etiqueta del nombre. Si una sección se queda sin responsable, la app lo avisa.
+- **Tablón de tareas (tipo Trello):** cada grupo tiene tres columnas: POR HACER, EN PROCESO y ACABADAS. Cada tarea indica quién la hace (con su rol). Las tarjetas se arrastran entre columnas o se mueven con ◀ ▶ (en el móvil), y se puede cambiar el responsable o borrarlas. Solo editan los miembros del grupo y el profesor; los demás grupos lo ven en modo lectura. Máximo 60 tareas por grupo. Se guarda en `bc/agency/groups/<id>/tasks` y los roles en `.../roles`.
+- **Explorar:** cualquier alumno puede tocar a un compañero o una zona de la oficina, o abrir VER DETALLES en otro grupo, para ver sus fases, sus entregables y su carpeta.
+- **Datos:** todo se guarda en `bc/agency` (`groups` y `presence`) en la misma base de datos de Firebase, con las mismas reglas abiertas de siempre. Por eso los enlaces de Drive los puede ver cualquiera que tenga la URL de la base de datos: que no haya datos personales en las carpetas.
+- **Capacidad:** la oficina tiene 43 sitios (6 mesas por zona, 8 en la central y sitios de pie). Si una zona se llena (por ejemplo, toda la clase en la misma fase), quien no cabe se sienta en la zona central o en la primera zona libre.
+
 ## Probarla ahora
 
 Abre `index.html` en el navegador. **Mientras no pegues la URL de Firebase (ver abajo), los datos se guardan solo en el navegador de cada dispositivo**: lo que marque el profesor en su ordenador no lo verán los alumnos en los suyos.

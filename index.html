@@ -284,6 +284,33 @@ label.chk img{width:18px;height:24px;image-rendering:pixelated}
 .ttools{display:flex;flex-direction:column;gap:8px;border-top:3px dashed var(--line);padding-top:10px}
 .ttools form input,.ttools form select{font-size:18px;padding:6px 8px}
 a.btn{text-decoration:none;display:inline-block}
+.rtag{font-family:var(--f-title);font-size:7px;line-height:1.4;color:#1a0f3a;background:var(--rc);padding:1px 4px}
+.rtag.none{background:#3a2a86;color:var(--dim)}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.rcard{display:flex;align-items:center;gap:8px;background:var(--deep);padding:6px 8px;box-shadow:inset 0 -3px 0 var(--rc);font-size:19px}
+.rcard img{width:24px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges}
+.rcard select{font-size:17px;padding:3px 6px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+@media (max-width:760px){.board{grid-template-columns:minmax(0,1fr)}}
+.bcol{background:var(--deep);padding:8px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 4px 0 var(--cc);min-height:120px}
+.bcol.over{outline:3px dashed var(--cc);outline-offset:-3px}
+.bcol header{display:flex;justify-content:space-between;align-items:center;padding-top:4px}
+.bcol header .h{color:var(--cc)}
+.bcol header b{font-family:var(--f-title);font-size:9px;font-weight:400;color:var(--cc)}
+.bcol ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.bcol li.empty{font-size:17px;padding:6px 2px}
+.tcard{background:var(--panel2);padding:7px 8px;display:flex;flex-direction:column;gap:5px;box-shadow:inset 3px 0 0 var(--rc)}
+.tcard[draggable=true]{cursor:grab}
+.tcard.drag{opacity:.4}
+.tcard.mine{box-shadow:inset 3px 0 0 var(--rc),inset 0 0 0 2px var(--gold)}
+.tcard .tt{font-size:19px;line-height:1.15;overflow-wrap:anywhere;color:var(--ink)}
+.tcard .tw{display:flex;align-items:center;gap:5px;font-size:16px;color:var(--dim)}
+.tcard .tw i{font-style:normal}
+.tcard .tw img{width:12px;height:16px;image-rendering:pixelated}
+.tk{display:flex;gap:4px;align-items:center}
+.tk select{flex:1;min-width:0;font-size:15px;padding:3px 4px}
+.tk .btn{padding:6px 7px}
+.bcol form input,.bcol form select{font-size:17px;padding:5px 7px}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -1523,7 +1550,7 @@ function renderTeacher(){
 function refreshTeacher(){
   const p = $('#panel'), to = $('#t-office');
   if (to) { to.hidden = view.tab !== 'agencia'; if (view.tab === 'agencia') Office.start($('#office'), x => { if (x && x.sid) handlers['ag-pick'](x.sid); }); else Office.stop(); }
-  if (!p || focusInside(p)) return;
+  if (!p || focusInside(p) || view.dragTask) return;
   const td = todayStr(), list = sortedStudents();
   const spent = new Set(Object.values(db.requests).filter(r => r.date === td).map(r => r.sid)).size;
   const pend = Object.values(db.requests).filter(r => r.status !== 'entregado').length;
@@ -2368,6 +2395,16 @@ async function agLog(gid, text){
   for (const [k] of old) await put(`agency/groups/${gid}/log/${k}`, null);
 }
 
+/* Roles dentro del grupo (uno por alumno, de las secciones de la agencia) y tablón de tareas
+   bc/agency/groups/<id>/roles/<sid>: 'diseno' | 'marketing' | 'produccion' | 'ia'
+   bc/agency/groups/<id>/tasks/<tid>: { t, who, st:'todo'|'doing'|'done', ts, upd, by } */
+const ROLES = [['diseno', 'Diseño', '#ff5fa2'], ['marketing', 'Marketing', '#ffd166'], ['produccion', 'Producción', '#5fd68a'], ['ia', 'IA', '#6fe3d0']];
+const roleOf = (g, sid) => { const r = g && g.roles && g.roles[sid]; return ROLES.find(x => x[0] === r) || null; };
+const roleOfSid = sid => { const G = groupOfSid(sid); return G ? roleOf(G[1], sid) : null; };
+const COLS = [['todo', 'POR HACER', '#ff5a6a'], ['doing', 'EN PROCESO', '#ffd166'], ['done', 'ACABADAS', '#5fd68a']];
+const taskList = g => Object.entries((g && g.tasks) || {}).filter(([, t]) => t && t.t && COLS.some(c => c[0] === t.st))
+  .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+
 const Office = (() => {
 
 /* =====================================================================
@@ -2779,6 +2816,7 @@ function sync(){
     let p = people.get(sid);
     if (!p) { p = { id:sid, state:'seated', seat:null, zone:null, x:0, y:0, path:null, pi:0, phase:strHash(sid) & 63, pop:-1, popAt:40 + (strHash(sid) & 127) }; people.set(sid, p); }
     p.name = s.name; p.look = lookOf(s); p.conn = isOnline(sid); p.gcol = G ? groupColor(G[1]) : null;
+    const ro = G ? roleOf(G[1], sid) : null; p.rcol = ro ? ro[2] : null;
     if (p.zone === null) place(p, zone);
     else if (p.zone !== zone) moveTo(p, zone);
     else if (p.state === 'seated' && (!p.seat || p.seat.zone !== zone) && SEATS.some(x => x.zone === zone && !x.occ)) { p.zone = null; if (p.seat) moveTo(Object.assign(p, { zone:'_' }), zone); else place(p, zone); }
@@ -2787,11 +2825,12 @@ function sync(){
 
 const posOf = p => p.state === 'walk' ? { x:Math.round(p.x), top:Math.round(p.y) - 32 } : { x:p.seat.x, top:p.seat.top };
 function tag(p, f, sel){
-  const { x, top } = posOf(p), name = fnorm(String(p.name).split(' ')[0]).slice(0, 7), w = txtW(name) + 8, tx = Math.round(x - w / 2), ty = top - 9;
+  const { x, top } = posOf(p), name = fnorm(String(p.name).split(' ')[0]).slice(0, 7), w = txtW(name) + (p.rcol ? 12 : 8), tx = Math.round(x - w / 2), ty = top - 9;
   R(tx, ty, w, 8, sel ? '#ffd166' : '#0a1036'); R(tx + 1, ty + 1, w - 2, 6, '#0a1036');
   if (p.gcol) R(tx + 1, ty + 7, w - 2, 1, p.gcol);
   R(tx + 2, ty + 3, 2, 2, p.conn ? '#5fd68a' : '#ff5a6a');
   txt(name, tx + 5, ty + 2, p.conn ? '#e6f6ff' : '#7a80b8');
+  if (p.rcol) R(tx + w - 5, ty + 2, 3, 3, p.rcol);   // color del rol
   if (sel && (f >> 2) % 2) { R(x - 2, ty - 4, 5, 1, '#ffd166'); R(x - 1, ty - 3, 3, 1, '#ffd166'); R(x, ty - 2, 1, 1, '#ffd166'); }
   if (!p.conn && p.state === 'seated') { const k = ((f + p.phase) >> 1) % 24; if (k < 16) txt('Z', x + 9 + (k >> 3), top + 2 - (k >> 1), k < 8 ? '#a3b2e6' : '#5b5fa8'); }
   if (p.pop >= 0 && p.seat) {
@@ -2892,7 +2931,8 @@ function gStats(g){
   const last = Math.max(0, +g.created || 0, ...logs.map(l => +l.ts || 0), ...doneTs);
   const since = st > 0 ? doneTs[st - 1] : (+g.created || 0);
   const week = logs.filter(l => srvNow() - l.ts < 7 * 864e5).length;
-  return { st, doneN, pct:Math.round(doneN / STEPS.length * 100), links, last, since, week };
+  const tl = taskList(g);
+  return { st, doneN, pct:Math.round(doneN / STEPS.length * 100), links, last, since, week, tAll:tl.length, tDone:tl.filter(([, t]) => t.st === 'done').length };
 }
 const AZ = () => Office.ZONES;
 function groupCard(gid, g, o = {}){
@@ -2905,10 +2945,11 @@ function groupCard(gid, g, o = {}){
       <div class="row wrap">${drive ? `<a class="btn sm cy" href="${esc(drive)}" target="_blank" rel="noopener noreferrer">ABRIR CARPETA</a>` : '<span class="dim">Sin carpeta de Drive</span>'}
       ${o.toggle ? `<button class="btn sm gh" data-act="ag-open" data-arg="${gid}">${o.full ? 'OCULTAR' : 'VER DETALLES'}</button>` : ''}</div></div>
     <div class="gmem">${mem.map(sid => { const s = db.students[sid];
-      return `<button type="button" class="gm ${isOnline(sid) ? 'on' : ''}" data-act="ag-pick" data-arg="${sid}" title="${esc(s.name)}${isOnline(sid) ? ' · conectado' : ''}"><img src="${avatarURL(lookOf(s))}" alt=""><span>${esc(String(s.name).split(' ')[0])}</span></button>`; }).join('') || '<span class="dim">Sin miembros</span>'}</div>
+      const ro = roleOf(g, sid);
+      return `<button type="button" class="gm ${isOnline(sid) ? 'on' : ''}" data-act="ag-pick" data-arg="${sid}" title="${esc(s.name)}${ro ? ' · ' + ro[1] : ''}${isOnline(sid) ? ' · conectado' : ''}"><img src="${avatarURL(lookOf(s))}" alt=""><span class="col" style="gap:2px;align-items:flex-start"><span>${esc(String(s.name).split(' ')[0])}</span>${ro ? `<span class="rtag" style="--rc:${ro[2]}">${ro[1].toUpperCase()}</span>` : '<span class="rtag none">SIN ROL</span>'}</span></button>`; }).join('') || '<span class="dim">Sin miembros</span>'}</div>
     <div class="gsteps" aria-label="Fases: ${S.doneN} de 12 terminadas">${seg}</div>
     <p>${S.st >= STEPS.length ? '<b style="color:var(--green)">¡PROYECTO TERMINADO!</b>' : `Fase ${S.st + 1}/12 · <b>${esc(STEPS[S.st][0])}</b> · en <b style="color:${Z[z].col}">${Z[z].label}</b>`}</p>
-    <div class="gstats"><span>PROGRESO <b>${S.pct}%</b></span><span>ENTREGABLES <b>${S.links}/8</b></span><span>CONECTADOS <b>${on}/${mem.length}</b></span><span>ACCIONES 7 DÍAS <b>${S.week}</b></span></div>
+    <div class="gstats"><span>PROGRESO <b>${S.pct}%</b></span><span>ENTREGABLES <b>${S.links}/8</b></span><span>CONECTADOS <b>${on}/${mem.length}</b></span><span>TAREAS <b>${S.tDone}/${S.tAll}</b></span><span>ACCIONES 7 DÍAS <b>${S.week}</b></span></div>
     <p class="dim">Última actividad: ${relTime(S.last)}${S.st < STEPS.length && S.since ? ` · En esta fase desde ${relTime(S.since)}` : ''}</p>`;
   if (o.full) {
     const steps = STEPS.map(([n, zz], i) => { const d = isDone(g, i), cur = i === S.st;
@@ -2920,6 +2961,7 @@ function groupCard(gid, g, o = {}){
       return `<li class="${u ? 'd' : ''}"><span class="grow">${String(i + 1).padStart(2, '0')} · ${esc(n)}</span>
         ${u ? `<a class="btn sm cy" href="${esc(u)}" target="_blank" rel="noopener noreferrer">ABRIR</a>` : '<span class="dim">pendiente</span>'}
         ${ed ? `<form class="row" data-form="ag-link" data-gid="${gid}" data-k="${k}"><input name="url" inputmode="url" aria-label="Enlace de ${esc(n)}" placeholder="Enlace de Drive (https://...)" value="${esc((g.links && g.links[k]) || '')}"><button class="btn sm" type="submit">GUARDAR</button></form>` : ''}</li>`; }).join('');
+    h += rolesHTML(gid, g, ed, mem) + boardHTML(gid, g, ed, mem);
     const log = Object.values(g.log || {}).filter(l => l && l.ts).sort((a, b) => b.ts - a.ts).slice(0, 8);
     h += `<div class="two"><div class="col"><span class="h sm">LAS 12 FASES</span><ul class="ulist">${steps}</ul></div>
       <div class="col"><span class="h sm">ENTREGABLES</span><ul class="ulist">${dels}</ul>
@@ -2940,6 +2982,40 @@ function groupCard(gid, g, o = {}){
       <button class="btn sm ${view.confirmDel === 'g' + gid ? 'rd' : 'gh'}" data-act="ag-del" data-arg="${gid}">${view.confirmDel === 'g' + gid ? '¿BORRAR GRUPO?' : 'BORRAR GRUPO'}</button></div></div>`;
   }
   return h + '</article>';
+}
+function rolesHTML(gid, g, ed, mem){
+  if (!mem.length) return '';
+  const missing = ROLES.filter(r => !mem.some(sid => roleOf(g, sid) && roleOf(g, sid)[0] === r[0]));
+  return `<div class="col"><span class="h sm">ROLES DEL EQUIPO</span>
+    <div class="roles">${mem.map(sid => { const s = db.students[sid], ro = roleOf(g, sid);
+      return `<div class="rcard" style="--rc:${ro ? ro[2] : 'var(--line)'}"><img src="${avatarURL(lookOf(s))}" alt=""><div class="col" style="gap:4px"><span>${esc(s.name)}</span>
+        ${ed ? `<select data-chg="ag-role" data-gid="${gid}" data-id="${sid}" aria-label="Rol de ${esc(s.name)}"><option value="">Sin rol</option>${ROLES.map(r => `<option value="${r[0]}" ${ro && ro[0] === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select>`
+          : `<b style="color:${ro ? ro[2] : 'var(--dim)'}">${ro ? ro[1].toUpperCase() : 'SIN ROL'}</b>`}</div></div>`; }).join('')}</div>
+    ${missing.length && missing.length < ROLES.length ? `<p class="dim">Sección sin responsable: ${missing.map(r => r[1]).join(', ')}. Repartidla entre todos.</p>` : ''}</div>`;
+}
+function boardHTML(gid, g, ed, mem){
+  const tl = taskList(g), me = session && session.role === 'student' ? session.id : null;
+  const opts = sel => `<option value="">Sin asignar</option>${mem.map(sid => { const ro = roleOf(g, sid);
+    return `<option value="${sid}" ${sel === sid ? 'selected' : ''}>${esc(db.students[sid].name)}${ro ? ' · ' + ro[1] : ''}</option>`; }).join('')}`;
+  const card = ([tid, t]) => {
+    const ci = COLS.findIndex(c => c[0] === t.st), who = db.students[t.who] && mem.includes(t.who) ? t.who : '', ro = who ? roleOf(g, who) : null;
+    return `<li class="tcard ${who && who === me ? 'mine' : ''}" ${ed ? `draggable="true" data-task="${tid}" data-gid="${gid}"` : ''} style="--rc:${ro ? ro[2] : 'var(--line)'}">
+      <span class="tt">${esc(t.t)}</span>
+      <span class="tw">${who ? `<img src="${avatarURL(lookOf(db.students[who]))}" alt="">${esc(String(db.students[who].name).split(' ')[0])}${ro ? ` <i style="color:${ro[2]}">· ${ro[1]}</i>` : ''}` : '<span class="dim">Sin asignar</span>'}</span>
+      ${ed ? `<div class="tk">
+        <button class="btn sm gh" data-act="tk-move" data-arg="${gid}" data-arg2="${tid}:${ci - 1}" ${ci === 0 ? 'disabled' : ''} aria-label="Mover a ${ci > 0 ? COLS[ci - 1][1] : ''}">◀</button>
+        <select data-chg="tk-who" data-gid="${gid}" data-id="${tid}" aria-label="Quién hace la tarea">${opts(who)}</select>
+        <button class="btn sm gh" data-act="tk-move" data-arg="${gid}" data-arg2="${tid}:${ci + 1}" ${ci === COLS.length - 1 ? 'disabled' : ''} aria-label="Mover a ${ci < COLS.length - 1 ? COLS[ci + 1][1] : ''}">▶</button>
+        <button class="btn sm ${view.confirmDel === 't' + tid ? 'rd' : 'gh'}" data-act="tk-del" data-arg="${gid}" data-arg2="${tid}" aria-label="Borrar tarea">${view.confirmDel === 't' + tid ? '¿BORRAR?' : 'X'}</button></div>` : ''}
+    </li>`;
+  };
+  return `<div class="col"><span class="h sm">TABLÓN DE TAREAS</span>
+    <div class="board">${COLS.map(([k, n, c]) => { const its = tl.filter(([, t]) => t.st === k);
+      return `<section class="bcol" data-col="${k}" data-gid="${gid}" style="--cc:${c}"><header><span class="h sm">${n}</span><b>${its.length}</b></header>
+        <ul>${its.map(card).join('') || '<li class="empty dim">Nada por aquí</li>'}</ul>
+        ${ed && k === 'todo' ? `<form class="col" data-form="tk-new" data-gid="${gid}"><input name="t" maxlength="80" required placeholder="Nueva tarea…" aria-label="Nueva tarea"><select name="who" aria-label="Quién la hace">${opts(me && mem.includes(me) ? me : '')}</select><button class="btn sm" type="submit">AÑADIR TAREA</button></form>` : ''}
+      </section>`; }).join('')}</div>
+    ${ed ? '<p class="dim">Arrastra las tarjetas entre columnas o usa ◀ ▶.</p>' : ''}</div>`;
 }
 function classSummary(){
   const gl = groupList(), ids = Object.keys(db.students), Z = AZ();
@@ -2969,11 +3045,12 @@ function refreshAgency(){
   const me = db.students[session.id]; if (!me || !$('#ag-mine')) return;
   const G = groupOfSid(session.id), ids = Object.keys(db.students);
   $('#ag-av').src = avatarURL(lookOf(me)); $('#ag-name').textContent = me.name;
-  $('#ag-grp').textContent = G ? `${G[1].name || 'Grupo'} · ${AZ()[zoneOfSid(session.id)].label}` : 'Sin grupo · ZONA CENTRAL';
+  const myRole = G ? roleOf(G[1], session.id) : null;
+  $('#ag-grp').textContent = G ? `${G[1].name || 'Grupo'}${myRole ? ' · ROL ' + myRole[1].toUpperCase() : ''} · ${AZ()[zoneOfSid(session.id)].label}` : 'Sin grupo · ZONA CENTRAL';
   $('#ag-online').textContent = `● ${ids.filter(isOnline).length}/${ids.length} EN LÍNEA`;
   renderPick(false);
   const mine = $('#ag-mine');
-  if (!focusInside(mine)) mine.innerHTML = `<h2>MI GRUPO</h2>${G ? groupCard(G[0], G[1], { full:true, edit:true })
+  if (!focusInside(mine) && !view.dragTask) mine.innerHTML = `<h2>MI GRUPO</h2>${G ? groupCard(G[0], G[1], { full:true, edit:true })
     : '<p>Todavía no estás en ningún grupo. El profesor os agrupará desde su panel; mientras tanto te sientas en la zona central.</p>'}`;
   const gr = $('#ag-groups');
   if (!focusInside(gr)) {
@@ -2992,7 +3069,7 @@ function renderPick(scroll){
     const s = db.students[x.sid], G = groupOfSid(x.sid), z = zoneOfSid(x.sid), on = isOnline(x.sid);
     el.innerHTML = `<div class="row between"><div class="who"><img class="px av" src="${avatarURL(lookOf(s))}" alt="">
       <div class="col" style="gap:4px"><span class="h sm" style="color:var(--gold)">${esc(s.name)}</span>
-      <span><i class="sq" style="background:${on ? 'var(--green)' : 'var(--red)'}"></i>${on ? 'Conectado' : 'Desconectado'} · ${Z[z].label}</span></div></div>${close}</div>
+      <span><i class="sq" style="background:${on ? 'var(--green)' : 'var(--red)'}"></i>${on ? 'Conectado' : 'Desconectado'} · ${Z[z].label}${G && roleOf(G[1], x.sid) ? ` · rol: <b style="color:${roleOf(G[1], x.sid)[2]}">${roleOf(G[1], x.sid)[1]}</b>` : ''}</span></div></div>${close}</div>
       ${G ? groupCard(G[0], G[1], { full:true }) : '<p class="dim">Todavía no tiene grupo.</p>'}`;
   } else {
     const z = x.zone, steps = STEPS.map((s, i) => [s, i]).filter(([s]) => s[1] === z);
@@ -3226,6 +3303,68 @@ Object.assign(forms, {
     await put(`agency/groups/${gid}/name`, name); toast('Grupo renombrado.');
   }
 });
+
+/* Tablón de tareas y roles */
+const canTasks = gid => canEdit(gid);
+async function moveTask(gid, tid, st){
+  const g = db.agency.groups[gid], t = g && g.tasks && g.tasks[tid];
+  if (!t || !canTasks(gid) || !COLS.some(c => c[0] === st) || t.st === st) return;
+  await put(`agency/groups/${gid}/tasks/${tid}/st`, st);
+  await put(`agency/groups/${gid}/tasks/${tid}/upd`, srvNow());
+  if (st === 'done') await agLog(gid, `terminó la tarea «${String(t.t).slice(0, 40)}»`);
+}
+Object.assign(handlers, {
+  'tk-move': (gid, a) => { const [tid, i] = String(a).split(':'); const c = COLS[+i]; if (c) moveTask(gid, tid, c[0]); },
+  'tk-del': async (gid, tid) => {
+    const g = db.agency.groups[gid]; if (!g || !g.tasks || !g.tasks[tid] || !canTasks(gid)) return;
+    if (view.confirmDel !== 't' + tid) { view.confirmDel = 't' + tid; refreshAll(); return; }
+    view.confirmDel = null; await put(`agency/groups/${gid}/tasks/${tid}`, null);
+  }
+});
+Object.assign(forms, {
+  'tk-new': async f => {
+    const gid = f.dataset.gid, g = db.agency.groups[gid]; if (!g || !canTasks(gid)) return;
+    const d = new FormData(f), t = String(d.get('t') || '').trim().slice(0, 80), who = String(d.get('who') || '');
+    if (!t) return;
+    if (taskList(g).length >= 60) { toast('El tablón ya tiene 60 tareas. Borrad alguna acabada.', 'err'); return; }
+    await put(`agency/groups/${gid}/tasks/${uid('t_')}`, { t, who:membersOf(g).includes(who) ? who : '', st:'todo', ts:srvNow(), upd:srvNow(),
+      by:session.role === 'teacher' ? 'profe' : session.id });
+    await agLog(gid, `añadió la tarea «${t.slice(0, 40)}»${who && db.students[who] ? ' para ' + String(db.students[who].name).split(' ')[0] : ''}`);
+    f.reset();
+  }
+});
+app.addEventListener('change', async e => {
+  const el = e.target.closest('select[data-chg]'); if (!el) return;
+  const gid = el.dataset.gid, id = el.dataset.id, g = db.agency.groups[gid], v = el.value;
+  el.blur(); if (!g || !canEdit(gid)) return;
+  if (el.dataset.chg === 'ag-role' && membersOf(g).includes(id) && (!v || ROLES.some(r => r[0] === v))) {
+    await put(`agency/groups/${gid}/roles/${id}`, v || null);
+    const r = ROLES.find(x => x[0] === v);
+    await agLog(gid, r ? `asignó el rol ${r[1]} a ${String(db.students[id].name).split(' ')[0]}` : `quitó el rol a ${String(db.students[id].name).split(' ')[0]}`);
+  }
+  if (el.dataset.chg === 'tk-who' && g.tasks && g.tasks[id] && (!v || membersOf(g).includes(v))) {
+    await put(`agency/groups/${gid}/tasks/${id}/who`, v);
+    await put(`agency/groups/${gid}/tasks/${id}/upd`, srvNow());
+  }
+});
+// Arrastrar tarjetas entre columnas (en móvil se usan los botones ◀ ▶)
+app.addEventListener('dragstart', e => {
+  const c = e.target.closest && e.target.closest('[data-task]'); if (!c) return;
+  view.dragTask = { gid:c.dataset.gid, tid:c.dataset.task }; c.classList.add('drag');
+  try { e.dataTransfer.setData('text/plain', c.dataset.task); e.dataTransfer.effectAllowed = 'move'; } catch (er) {}
+});
+app.addEventListener('dragover', e => {
+  const col = e.target.closest && e.target.closest('[data-col]');
+  if (!col || !view.dragTask || col.dataset.gid !== view.dragTask.gid) return;
+  e.preventDefault(); document.querySelectorAll('.bcol.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over');
+});
+app.addEventListener('dragleave', e => { const col = e.target.closest && e.target.closest('[data-col]'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('over'); });
+app.addEventListener('drop', e => {
+  const col = e.target.closest && e.target.closest('[data-col]'), d = view.dragTask;
+  if (!col || !d || col.dataset.gid !== d.gid) return;
+  e.preventDefault(); col.classList.remove('over'); view.dragTask = null; moveTask(d.gid, d.tid, col.dataset.col);
+});
+app.addEventListener('dragend', () => { view.dragTask = null; document.querySelectorAll('.bcol.over,.tcard.drag').forEach(x => x.classList.remove('over', 'drag')); });
 
 app.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
