@@ -357,6 +357,28 @@ a.btn{text-decoration:none;display:inline-block}
 @media (prefers-reduced-motion:reduce){#meshy.turn .mzpill{animation:none}}
 .toast{z-index:60}
 body:not(.gaming){padding-bottom:max(64px,env(safe-area-inset-bottom,0px))}
+/* Jornada y descansos */
+.jnow{margin:0;font-family:var(--f-title);font-size:8px;line-height:1.6;padding:5px 8px;align-self:flex-start}
+.jnow.br{background:var(--gold);color:#1a0f3a}
+.jnow.wk{background:var(--deep);color:var(--green)}
+.jnow.off{background:var(--deep);color:var(--dim);font-family:var(--f-body);font-size:17px}
+.jnow.off b{color:var(--gold);font-weight:400}
+.jor{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px}
+.jc{display:block;height:30px;border:0;padding:0;background:#3a2a86;cursor:default}
+button.jc{cursor:pointer}
+button.jc:hover{outline:2px solid var(--cyan);outline-offset:-2px}
+.jc.b{background:var(--gold)}
+.jc.past{opacity:.45}
+.jc.now{box-shadow:inset 0 0 0 2px #fff}
+.jhours{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));font-size:16px;color:var(--dim)}
+.jday{font-size:18px;padding:0 6px}
+.jstats{display:flex;flex-wrap:wrap;gap:14px;font-size:18px;color:var(--dim)}
+.jstats b{color:var(--ink);font-weight:400}
+.jstats b.ok{color:var(--green)}
+.jall{display:flex;flex-direction:column;gap:4px}
+.jrow{display:grid;grid-template-columns:minmax(70px,130px) minmax(0,1fr);gap:8px;align-items:center}
+.jall .jc{height:16px}
+.jn{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -1345,7 +1367,7 @@ let session = null;
 try { session = JSON.parse(kv.get('bc_session') || 'null'); } catch (e) {}
 const view = { drawer:null, calOpen:true, cal:{ y:new Date().getFullYear(), m:new Date().getMonth() }, sel:todayStr(),
   tab:'asistencia', date:todayStr(), confirmDel:null, login:'student',
-  mode:kv.get('bc_mode') === 'agencia' ? 'agencia' : 'alumnos', agPick:null, agOpen:{} };
+  mode:kv.get('bc_mode') === 'agencia' ? 'agencia' : 'alumnos', agPick:null, agOpen:{}, agDay:null };
 const modeBanner = () => '';
 const connPill = () => '<span class="pill" id="conn" hidden>SIN CONEXIÓN</span>';
 const sortedStudents = () => Object.entries(db.students).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name), 'es'));
@@ -2405,7 +2427,7 @@ const groupColor = g => GCOL[pickIdx(g && g.color, GCOL.length, 0)];
 const isDone = (g, i) => !!(g && g.done && g.done[i]);
 const stepOf = g => { let i = 0; while (i < STEPS.length && isDone(g, i)) i++; return i; };
 const zoneOfStep = i => i >= STEPS.length ? 'central' : STEPS[i][1];
-const zoneOfSid = sid => { const G = groupOfSid(sid); return G ? zoneOfStep(stepOf(G[1])) : 'central'; };
+const zoneOfSid = sid => { const G = groupOfSid(sid); return G ? (onBreakNow(G[1]) ? 'central' : zoneOfStep(stepOf(G[1]))) : 'central'; };
 let srvOff = 0, clockOk = false;
 const srvNow = () => Date.now() + srvOff;
 const isOnline = sid => { const t = (db.agency.presence || {})[sid]; return typeof t === 'number' && srvNow() - t < 75000; };
@@ -2451,6 +2473,20 @@ const roleOfSid = sid => { const G = groupOfSid(sid); return G ? roleOf(G[1], si
 const COLS = [['todo', 'POR HACER', '#ff5a6a'], ['doing', 'EN PROCESO', '#ffd166'], ['done', 'ACABADAS', '#5fd68a']];
 const taskList = g => Object.entries((g && g.tasks) || {}).filter(([, t]) => t && t.t && COLS.some(c => c[0] === t.st))
   .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+
+/* Jornada de 16:00 a 21:00 en tramos de 15 min. Cada grupo reparte 1 h 30 min de descanso (quedan 3 h 30 min de trabajo).
+   bc/agency/groups/<id>/breaks/<AAAA-MM-DD>/h1615: true  (ese tramo es descanso) */
+const DAY_START = 16 * 60, DAY_END = 21 * 60, SLOT = 15, BREAK_MAX = 90;
+const SLOTS = Array.from({ length:(DAY_END - DAY_START) / SLOT }, (_, i) => DAY_START + i * SLOT);
+const hhmm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const slotKey = m => 'h' + hhmm(m).replace(':', '');
+const breaksOf = (g, day) => (g && g.breaks && g.breaks[day]) || {};
+const isBreak = (g, day, m) => !!breaksOf(g, day)[slotKey(m)];
+const breakMins = (g, day) => SLOTS.filter(m => isBreak(g, day, m)).length * SLOT;
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const curSlot = () => { const m = nowMin(); return m >= DAY_START && m < DAY_END ? m - (m - DAY_START) % SLOT : null; };
+const onBreakNow = g => { const m = curSlot(); return m !== null && isBreak(g, todayStr(), m); };
+const breakEnd = (g, day, m) => { while (m < DAY_END && isBreak(g, day, m)) m += SLOT; return m; };
 
 const Office = (() => {
 
@@ -2994,6 +3030,7 @@ function groupCard(gid, g, o = {}){
     <div class="gmem">${mem.map(sid => { const s = db.students[sid];
       const ro = roleOf(g, sid);
       return `<button type="button" class="gm ${isOnline(sid) ? 'on' : ''}" data-act="ag-pick" data-arg="${sid}" title="${esc(s.name)}${ro ? ' · ' + ro[1] : ''}${isOnline(sid) ? ' · conectado' : ''}"><img src="${avatarURL(lookOf(s))}" alt=""><span class="col" style="gap:2px;align-items:flex-start"><span>${esc(String(s.name).split(' ')[0])}</span>${ro ? `<span class="rtag" style="--rc:${ro[2]}">${ro[1].toUpperCase()}</span>` : '<span class="rtag none">SIN ROL</span>'}</span></button>`; }).join('') || '<span class="dim">Sin miembros</span>'}</div>
+    ${jornadaNow(g)}
     <div class="gsteps" aria-label="Fases: ${S.doneN} de 12 terminadas">${seg}</div>
     <p>${S.st >= STEPS.length ? '<b style="color:var(--green)">¡PROYECTO TERMINADO!</b>' : `Fase ${S.st + 1}/12 · <b>${esc(STEPS[S.st][0])}</b> · en <b style="color:${Z[z].col}">${Z[z].label}</b>`}</p>
     <div class="gstats"><span>PROGRESO <b>${S.pct}%</b></span><span>ENTREGABLES <b>${S.links}/8</b></span><span>CONECTADOS <b>${on}/${mem.length}</b></span><span>TAREAS <b>${S.tDone}/${S.tAll}</b></span><span>ACCIONES 7 DÍAS <b>${S.week}</b></span></div>
@@ -3008,7 +3045,7 @@ function groupCard(gid, g, o = {}){
       return `<li class="${u ? 'd' : ''}"><span class="grow">${String(i + 1).padStart(2, '0')} · ${esc(n)}</span>
         ${u ? `<a class="btn sm cy" href="${esc(u)}" target="_blank" rel="noopener noreferrer">ABRIR</a>` : '<span class="dim">pendiente</span>'}
         ${ed ? `<form class="row" data-form="ag-link" data-gid="${gid}" data-k="${k}"><input name="url" inputmode="url" aria-label="Enlace de ${esc(n)}" placeholder="Enlace de Drive (https://...)" value="${esc((g.links && g.links[k]) || '')}"><button class="btn sm" type="submit">GUARDAR</button></form>` : ''}</li>`; }).join('');
-    h += rolesHTML(gid, g, ed, mem) + boardHTML(gid, g, ed, mem);
+    h += rolesHTML(gid, g, ed, mem) + scheduleHTML(gid, g, ed) + boardHTML(gid, g, ed, mem);
     const log = Object.values(g.log || {}).filter(l => l && l.ts).sort((a, b) => b.ts - a.ts).slice(0, 8);
     h += `<div class="two"><div class="col"><span class="h sm">LAS 12 FASES</span><ul class="ulist">${steps}</ul></div>
       <div class="col"><span class="h sm">ENTREGABLES</span><ul class="ulist">${dels}</ul>
@@ -3064,12 +3101,47 @@ function boardHTML(gid, g, ed, mem){
       </section>`; }).join('')}</div>
     ${ed ? '<p class="dim">Arrastra las tarjetas entre columnas o usa ◀ ▶.</p>' : ''}</div>`;
 }
+function jornadaNow(g){
+  const m = curSlot(), day = todayStr();
+  if (m === null) return `<p class="jnow off">Fuera de la jornada (16:00–21:00) · descanso planificado hoy: <b>${breakMins(g, day)}/${BREAK_MAX} min</b></p>`;
+  return onBreakNow(g) ? `<p class="jnow br">☕ EN DESCANSO hasta las ${hhmm(breakEnd(g, day, m))}</p>`
+    : `<p class="jnow wk">TRABAJANDO · ${(() => { const n = SLOTS.find(x => x > m && isBreak(g, day, x)); return n ? 'próximo descanso a las ' + hhmm(n) : 'sin más descansos hoy'; })()}</p>`;
+}
+function scheduleHTML(gid, g, ed){
+  const day = view.agDay || todayStr(), today = todayStr(), cur = day === today ? curSlot() : null, used = breakMins(g, day);
+  const nm = nowMin(), past = m => day < today || (day === today && m + SLOT <= nm);
+  const label = new Date(day + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' });
+  const labelC = label.charAt(0).toUpperCase() + label.slice(1);
+  const cells = SLOTS.map(m => { const b = isBreak(g, day, m), lab = `${hhmm(m)}–${hhmm(m + SLOT)} · ${b ? 'descanso' : 'trabajo'}`;
+    return ed ? `<button type="button" class="jc ${b ? 'b' : 'w'} ${m === cur ? 'now' : ''} ${past(m) ? 'past' : ''}" data-act="br-tog" data-arg="${gid}" data-arg2="${m}" aria-pressed="${b}" title="${lab}" aria-label="${lab}"></button>`
+      : `<i class="jc ${b ? 'b' : 'w'} ${m === cur ? 'now' : ''} ${past(m) ? 'past' : ''}" title="${lab}"></i>`; }).join('');
+  const blocks = []; for (let m = DAY_START; m < DAY_END; m += SLOT) if (isBreak(g, day, m) && !isBreak(g, day, m - SLOT)) blocks.push(`${hhmm(m)}–${hhmm(breakEnd(g, day, m))}`);
+  const left = BREAK_MAX - used;
+  return `<div class="col"><div class="row between wrap"><span class="h sm">JORNADA 16:00–21:00</span>
+      <div class="row"><button class="btn sm gh" data-act="br-day" data-arg="-1" aria-label="Día anterior">◀</button><span class="jday">${day === today ? 'HOY · ' : ''}${esc(day === today ? label : labelC)}</span><button class="btn sm gh" data-act="br-day" data-arg="1" aria-label="Día siguiente">▶</button></div></div>
+    <div class="jhours">${[16, 17, 18, 19, 20].map(h => `<span>${h}:00</span>`).join('')}</div>
+    <div class="jor">${cells}</div>
+    <div class="jstats"><span>TRABAJO <b>${Math.floor((300 - used) / 60)} h${(300 - used) % 60 ? ' ' + (300 - used) % 60 + ' min' : ''}</b></span><span>DESCANSO <b class="${used === BREAK_MAX ? 'ok' : ''}">${used}/${BREAK_MAX} min</b></span>
+      <span>${blocks.length ? 'Descansos: ' + blocks.join(' · ') : 'Sin descansos marcados'}</span></div>
+    ${ed ? `<p class="dim">${left > 0 ? `Toca los tramos de 15 min para marcar descansos. Os quedan <b>${left} min</b> por repartir.` : 'Ya habéis repartido la hora y media de descanso. Toca un tramo de descanso para quitarlo.'}</p>
+      <div class="row wrap"><button class="btn sm gh" data-act="br-copy" data-arg="${gid}">COPIAR EL ÚLTIMO DÍA PLANIFICADO</button>${used ? `<button class="btn sm gh" data-act="br-clear" data-arg="${gid}">BORRAR DESCANSOS DEL DÍA</button>` : ''}</div>` : ''}
+  </div>`;
+}
+function classJornada(){
+  const gl = groupList(); if (!gl.length) return '';
+  const day = todayStr(), cur = curSlot();
+  return `<div class="col"><span class="h sm">JORNADA DE HOY · DESCANSOS DE CADA GRUPO</span>
+    <div class="jall"><div class="jrow"><span></span><div class="jhours">${[16, 17, 18, 19, 20].map(h => `<span>${h}:00</span>`).join('')}</div></div>
+    ${gl.map(([, g]) => `<div class="jrow"><span class="jn" style="color:${groupColor(g)}">${esc(g.name || 'Grupo')}${onBreakNow(g) ? ' ☕' : ''}</span>
+      <div class="jor">${SLOTS.map(m => `<i class="jc ${isBreak(g, day, m) ? 'b' : 'w'} ${m === cur ? 'now' : ''}" title="${hhmm(m)}"></i>`).join('')}</div></div>`).join('')}</div>
+    <p class="dim"><i class="sq" style="background:var(--gold)"></i>descanso <i class="sq" style="background:#3a2a86;margin-left:10px"></i>trabajo · el borde blanco marca el tramo actual. Los grupos en descanso se van a la zona central de la oficina.</p></div>`;
+}
 function classSummary(){
   const gl = groupList(), ids = Object.keys(db.students), Z = AZ();
   if (!gl.length) return '';
   const avg = Math.round(gl.reduce((a, [, g]) => a + gStats(g).pct, 0) / gl.length);
   const by = Office.ZKEYS.map(z => [z, gl.filter(([, g]) => zoneOfStep(stepOf(g)) === z)]);
-  return `<div class="stats"><span>GRUPOS <b>${gl.length}</b></span><span>PROGRESO MEDIO <b>${avg}%</b></span><span>CONECTADOS <b>${ids.filter(isOnline).length}/${ids.length}</b></span></div>
+  return `${classJornada()}<div class="stats"><span>GRUPOS <b>${gl.length}</b></span><span>PROGRESO MEDIO <b>${avg}%</b></span><span>CONECTADOS <b>${ids.filter(isOnline).length}/${ids.length}</b></span></div>
     <div class="zsum">${by.map(([z, arr]) => `<div style="--zc:${Z[z].col}"><span class="h">${Z[z].short}</span><span>${arr.map(([, g]) => `<i style="background:${groupColor(g)}" title="${esc(g.name)}"></i>${esc(g.name)}`).join('<br>') || '<span class="dim">—</span>'}</span></div>`).join('')}</div>`;
 }
 
@@ -3412,6 +3484,33 @@ app.addEventListener('drop', e => {
   e.preventDefault(); col.classList.remove('over'); view.dragTask = null; moveTask(d.gid, d.tid, col.dataset.col);
 });
 app.addEventListener('dragend', () => { view.dragTask = null; document.querySelectorAll('.bcol.over,.tcard.drag').forEach(x => x.classList.remove('over', 'drag')); });
+
+/* Jornada: descansos de cada grupo */
+Object.assign(handlers, {
+  'br-tog': async (gid, m) => {
+    const g = db.agency.groups[gid], day = view.agDay || todayStr(); m = +m;
+    if (!g || !canEdit(gid) || !SLOTS.includes(m)) return;
+    const on = isBreak(g, day, m);
+    if (!on && breakMins(g, day) + SLOT > BREAK_MAX) { toast(`Ya habéis repartido los ${BREAK_MAX} min de descanso. Quitad un tramo primero.`, 'err'); return; }
+    await put(`agency/groups/${gid}/breaks/${day}/${slotKey(m)}`, on ? null : true);
+  },
+  'br-day': d => { const t = new Date((view.agDay || todayStr()) + 'T12:00'); t.setDate(t.getDate() + (+d || 0)); view.agDay = ymd(t); refreshAll(); },
+  'br-clear': async gid => {
+    const g = db.agency.groups[gid], day = view.agDay || todayStr(); if (!g || !canEdit(gid)) return;
+    await put(`agency/groups/${gid}/breaks/${day}`, null);
+  },
+  'br-copy': async gid => {
+    const g = db.agency.groups[gid], day = view.agDay || todayStr(); if (!g || !canEdit(gid)) return;
+    const src = Object.keys(g.breaks || {}).filter(d => d !== day && Object.keys(g.breaks[d] || {}).length).sort().pop();
+    if (!src) { toast('Todavía no hay otro día planificado.', 'err'); return; }
+    const copy = {}; SLOTS.forEach(m => { if (isBreak(g, src, m)) copy[slotKey(m)] = true; });
+    await put(`agency/groups/${gid}/breaks/${day}`, copy);
+    // limpieza: no guardar días de hace más de 30 días
+    const old = new Date(); old.setDate(old.getDate() - 30); const lim = ymd(old);
+    for (const d of Object.keys(g.breaks || {})) if (d < lim) await put(`agency/groups/${gid}/breaks/${d}`, null);
+    toast(`Copiados los descansos del ${new Date(src + 'T12:00').toLocaleDateString('es-ES', { day:'numeric', month:'short' })}.`);
+  }
+});
 
 /* ===== Turnos de Meshy AI: aviso flotante + cola compartida =====
    bc/agency/meshy/cur: { sid, start, mins, end }   (quién lo está usando y hasta cuándo)
