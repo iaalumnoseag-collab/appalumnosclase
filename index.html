@@ -311,6 +311,52 @@ a.btn{text-decoration:none;display:inline-block}
 .tk select{flex:1;min-width:0;font-size:15px;padding:3px 4px}
 .tk .btn{padding:6px 7px}
 .bcol form input,.bcol form select{font-size:17px;padding:5px 7px}
+/* Aviso flotante de Meshy AI */
+#meshy{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:40;
+  width:min(340px,calc(100vw - 20px));display:flex;flex-direction:column-reverse;font-family:var(--f-body);color:var(--ink);
+  filter:drop-shadow(0 4px 0 var(--shadow))}
+#meshy[hidden]{display:none}
+.mzpill{position:relative;display:flex;align-items:center;gap:7px;width:100%;border:0;cursor:pointer;text-align:left;
+  background:rgba(10,16,54,.94);color:var(--ink);font-family:var(--f-body);font-size:18px;padding:7px 10px 9px;
+  box-shadow:inset 0 0 0 3px var(--line);overflow:hidden}
+.mzpill:hover{box-shadow:inset 0 0 0 3px var(--cyan)}
+.mzpill img{width:15px;height:20px;image-rendering:pixelated;image-rendering:crisp-edges;flex:none}
+.mzname{font-family:var(--f-title);font-size:8px;color:var(--cyan);flex:none}
+.mzs{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mzs b{font-weight:400;color:var(--gold)}
+.mzs .free{color:var(--green)}
+.mzt{font-variant-numeric:tabular-nums;color:var(--cyan)}
+.mzq{font-family:var(--f-title);font-size:7px;color:#1a0f3a;background:var(--gold);padding:2px 4px;flex:none}
+.mzchev{color:var(--dim);flex:none}
+.mzdot{width:8px;height:8px;flex:none;background:var(--green)}
+.mzbar{position:absolute;left:3px;bottom:3px;height:3px;background:var(--cyan)}
+#meshy.over .mzdot,#meshy.over .mzbar{background:var(--red)}
+#meshy.over .mzt{color:var(--red)}
+#meshy.turn .mzpill{box-shadow:inset 0 0 0 3px var(--gold);animation:mzpulse 1.2s steps(2) infinite}
+@keyframes mzpulse{50%{background:#3a2a10}}
+.mzbody{background:rgba(10,16,54,.97);box-shadow:inset 0 0 0 3px var(--line);border-bottom:0;padding:12px;display:flex;flex-direction:column;gap:9px;
+  max-height:min(62vh,520px);overflow-y:auto}
+.mzcur{display:flex;align-items:center;gap:10px;background:var(--deep);padding:8px}
+.mzcur img{width:30px;height:40px;image-rendering:pixelated;image-rendering:crisp-edges}
+.mzcur .h{color:var(--cyan)}
+#meshy.over .mzcur .h{color:var(--red)}
+.mzbigt{margin-left:auto;font-family:var(--f-title);font-size:14px;color:var(--cyan);font-variant-numeric:tabular-nums}
+#meshy.over .mzbigt{color:var(--red)}
+.mzprog{height:6px;background:var(--deep)}
+.mzprog i{display:block;height:100%;background:var(--cyan)}
+#meshy.over .mzprog i{background:var(--red)}
+.mzbig{width:100%}
+.mzfree{color:var(--green);margin:0}
+.mzlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.mzlist li{display:flex;align-items:center;gap:8px;background:var(--deep);padding:5px 7px;font-size:17px;line-height:1.1}
+.mzlist li.me{box-shadow:inset 3px 0 0 var(--gold)}
+.mzlist img{width:18px;height:24px;image-rendering:pixelated;image-rendering:crisp-edges}
+.mzn{font-family:var(--f-title);font-size:9px;color:var(--gold);width:16px}
+.mzbody form select{font-size:17px;padding:5px 6px;width:auto}
+.mzbody .linkbtn{align-self:flex-start;font-size:17px}
+@media (prefers-reduced-motion:reduce){#meshy.turn .mzpill{animation:none}}
+.toast{z-index:60}
+body:not(.gaming){padding-bottom:max(64px,env(safe-area-inset-bottom,0px))}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -716,7 +762,7 @@ const Store = {
   }
 };
 const normalize = raw => ({ config: raw.config || {}, students: raw.students || {}, attendance: raw.attendance || {}, requests: raw.requests || {}, tasks: raw.tasks || {},
-  agency: { groups:(raw.agency && raw.agency.groups) || {}, presence:(raw.agency && raw.agency.presence) || {} } });
+  agency: { groups:(raw.agency && raw.agency.groups) || {}, presence:(raw.agency && raw.agency.presence) || {}, meshy:(raw.agency && raw.agency.meshy) || {} } });
 let db = normalize({});
 let lastJSON = '';
 let connected = true;
@@ -1309,7 +1355,7 @@ const statusOf = k => STATUS.find(s => s.k === k) || STATUS[0];
 function logout(){
   if (typeof Game !== 'undefined') Game.close();
   leavePresence(); Office.stop(); view.agPick = null;
-  session = null; kv.del('bc_session'); Music.stop(); stopRoom(); view.drawer = null; view.login = 'student'; mount();
+  session = null; kv.del('bc_session'); Music.stop(); stopRoom(); renderMeshy(true); view.drawer = null; view.login = 'student'; mount();
 }
 function mount(){
   stopRoom(); Office.stop();
@@ -1321,6 +1367,7 @@ function mount(){
 }
 function onData(){ if (!session) return; refreshAll(); }
 function refreshAll(){
+  renderMeshy(false);
   if (!session) return;
   if (session.role === 'teacher') refreshTeacher();
   else { if (!db.students[session.id]) { logout(); return; } if (session.mode === 'agencia') refreshAgency(); else refreshStudent(); }
@@ -3365,6 +3412,115 @@ app.addEventListener('drop', e => {
   e.preventDefault(); col.classList.remove('over'); view.dragTask = null; moveTask(d.gid, d.tid, col.dataset.col);
 });
 app.addEventListener('dragend', () => { view.dragTask = null; document.querySelectorAll('.bcol.over,.tcard.drag').forEach(x => x.classList.remove('over', 'drag')); });
+
+/* ===== Turnos de Meshy AI: aviso flotante + cola compartida =====
+   bc/agency/meshy/cur: { sid, start, mins, end }   (quién lo está usando y hasta cuándo)
+   bc/agency/meshy/queue/<id>: { sid, ts, mins }    (cola por orden de llegada) */
+const MESHY_URL = 'https://www.meshy.ai/';
+const MESHY_MINS = [5, 10, 15, 20, 30, 45, 60];
+const mz = () => db.agency.meshy || {};
+const mzCur = () => { const c = mz().cur; return c && db.students[c.sid] && c.end ? c : null; };
+const mzQueue = () => Object.entries(mz().queue || {}).filter(([, q]) => q && db.students[q.sid])
+  .sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+const mzMe = () => session && session.role === 'student' ? session.id : null;
+const mzClock = ms => { const s = Math.max(0, Math.round(Math.abs(ms) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const mzHour = ts => new Date(ts - srvOff).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+const mzFirst = s => esc(String((db.students[s] || {}).name || '?').split(' ')[0]);
+// Puede empezar quien va primero en la cola. Si el primero no está conectado, el siguiente conectado.
+function mzCanStart(sid){
+  const c = mzCur(); if (!sid || (c && c.end > srvNow())) return false;
+  if (c && c.sid === sid) return false;
+  const q = mzQueue(); if (!q.length) return true;
+  const next = q.find(([, x]) => isOnline(x.sid) || x.sid === sid) || q[0];
+  return next[1].sid === sid;
+}
+let mzOpen = kv.get('bc_meshy_open') === '1', mzSaid = '', mzEl = null, mzKey = '';
+function mzRoot(){
+  if (mzEl) return mzEl;
+  mzEl = document.createElement('aside'); mzEl.id = 'meshy'; mzEl.setAttribute('aria-live', 'polite'); document.body.appendChild(mzEl);
+  mzEl.addEventListener('click', e => { const b = e.target.closest('[data-mz]'); if (b && !b.disabled) mzAct(b.dataset.mz, b.dataset.arg); });
+  mzEl.addEventListener('submit', e => { e.preventDefault(); const f = e.target; mzAct(f.dataset.mzf, +new FormData(f).get('mins') || 15); });
+  return mzEl;
+}
+async function mzAct(a, arg){
+  const me = mzMe(), now = srvNow(), c = mzCur();
+  if (a === 'toggle') { mzOpen = !mzOpen; kv.set('bc_meshy_open', mzOpen ? '1' : '0'); renderMeshy(true); return; }
+  if (a === 'join' && me) {
+    if ((c && c.sid === me && c.end > now) || mzQueue().some(([, q]) => q.sid === me)) return;
+    const mins = MESHY_MINS.includes(+arg) ? +arg : 15;
+    await put(`agency/meshy/queue/${uid('q_')}`, { sid:me, ts:now, mins }); toast('Te has apuntado a la cola de Meshy AI.');
+  }
+  if (a === 'start' && me && mzCanStart(me)) {
+    const mine = mzQueue().find(([, q]) => q.sid === me), mins = mine ? mine[1].mins : (MESHY_MINS.includes(+arg) ? +arg : 15);
+    await put('agency/meshy/cur', { sid:me, start:now, mins, end:now + mins * 60000 });
+    if (mine) await put(`agency/meshy/queue/${mine[0]}`, null);
+    toast(`¡Tu turno con Meshy AI! Tienes ${mins} minutos.`);
+  }
+  if (a === 'done' && c && (c.sid === me || (session && session.role === 'teacher'))) {
+    await put('agency/meshy/cur', null); toast(c.sid === me ? 'Gracias. Meshy AI queda libre para el siguiente.' : 'Meshy AI liberado.');
+  }
+  if (a === 'leave' && me) { const mine = mzQueue().find(([, q]) => q.sid === me); if (mine) await put(`agency/meshy/queue/${mine[0]}`, null); }
+  if (a === 'rm' && session && session.role === 'teacher' && arg) await put(`agency/meshy/queue/${arg}`, null);
+  renderMeshy(true);
+}
+function renderMeshy(force){
+  const el = mzRoot();
+  if (!session || document.body.classList.contains('gaming')) { el.hidden = true; return; }
+  if (!force && el.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+  el.hidden = false;
+  const me = mzMe(), now = srvNow(), c = mzCur(), q = mzQueue(), teacher = session.role === 'teacher';
+  const left = c ? c.end - now : 0, over = c && left <= 0, mineCur = c && c.sid === me;
+  const myQ = q.findIndex(([, x]) => x.sid === me), myTurn = !!me && myQ >= 0 && mzCanStart(me);
+  const pct = c ? Math.max(0, Math.min(100, (now - c.start) / (c.end - c.start) * 100)) : 0;
+  // avisos una sola vez
+  const say = myTurn ? 'turn' : mineCur && over ? 'over' : '';
+  if (say && say !== mzSaid) toast(say === 'turn' ? '¡Te toca usar Meshy AI! Pulsa EMPEZAR.' : 'Se ha acabado tu tiempo con Meshy AI. Pulsa HE TERMINADO.');
+  mzSaid = say;
+  el.className = `${mzOpen ? 'open' : ''} ${myTurn ? 'turn' : ''} ${over ? 'over' : ''}`.trim();
+  // Solo se reconstruye cuando cambia algo; cada segundo se actualizan únicamente el reloj y las barras
+  const key = JSON.stringify([mzOpen, me, teacher, c && [c.sid, c.start, c.end, over], q.map(([k, x]) => [k, x.mins, isOnline(x.sid)]), myTurn, over ? Math.floor(now / 60000) : 0]);
+  if (!force && key === mzKey && el.firstChild) {
+    const txt = `${over ? '+' : ''}${mzClock(left)}`;
+    el.querySelectorAll('.mzt,.mzbigt').forEach(x => { x.textContent = txt; });
+    el.querySelectorAll('.mzbar,.mzprog i').forEach(x => { x.style.width = pct.toFixed(1) + '%'; });
+    return;
+  }
+  mzKey = key;
+  const state = c ? `${over ? 'Excedido' : 'En uso'} · <b>${mzFirst(c.sid)}</b> · <span class="mzt">${over ? '+' : ''}${mzClock(left)}</span>` : '<b class="free">LIBRE</b>';
+  const pill = `<button type="button" class="mzpill" data-mz="toggle" aria-expanded="${mzOpen}" aria-controls="mzbody">
+    <span class="mzdot"></span><span class="mzname">MESHY AI</span>
+    ${c ? `<img src="${avatarURL(lookOf(db.students[c.sid]))}" alt="">` : ''}
+    <span class="mzs">${myTurn ? '<b>¡TE TOCA!</b>' : state}</span>
+    ${q.length ? `<span class="mzq">${q.length} en cola</span>` : ''}<span class="mzchev">${mzOpen ? '▾' : '▴'}</span>
+    ${c ? `<i class="mzbar" style="width:${pct.toFixed(1)}%"></i>` : ''}</button>`;
+  if (!mzOpen) { el.innerHTML = pill; return; }
+  let t = c ? Math.max(now, c.end) : now;
+  const rows = q.map(([qid, x], i) => { const at = t; t += x.mins * 60000;
+    return `<li class="${x.sid === me ? 'me' : ''}"><span class="mzn">${i + 1}</span><img src="${avatarURL(lookOf(db.students[x.sid]))}" alt="">
+      <span class="grow">${mzFirst(x.sid)}${isOnline(x.sid) ? '' : ' <i class="dim">(desconectado)</i>'}<br><span class="dim">${x.mins} min · hacia las ${mzHour(at)}</span></span>
+      ${x.sid === me ? '<button class="btn sm gh" data-mz="leave">SALIR</button>' : ''}${teacher ? `<button class="btn sm gh" data-mz="rm" data-arg="${qid}" aria-label="Quitar de la cola">X</button>` : ''}</li>`; }).join('');
+  const sel = `<select name="mins" aria-label="Minutos que lo vas a usar">${MESHY_MINS.map(m => `<option value="${m}" ${m === 15 ? 'selected' : ''}>${m} min</option>`).join('')}</select>`;
+  let act = '';
+  if (me && !mineCur) {
+    if (myQ >= 0) act = myTurn ? `<button class="btn sm gr mzbig" data-mz="start">EMPEZAR AHORA (${q[myQ][1].mins} MIN)</button>` : `<p class="dim">Vas el ${myQ + 1}º en la cola. Te avisaremos cuando te toque.</p>`;
+    else if (mzCanStart(me)) act = `<form class="row" data-mzf="start">${sel}<button class="btn sm gr" type="submit">USARLO AHORA</button></form>`;
+    else act = `<form class="row" data-mzf="join">${sel}<button class="btn sm" type="submit">APUNTARME A LA COLA</button></form>`;
+  }
+  el.innerHTML = pill + `<div class="mzbody" id="mzbody">
+    ${c ? `<div class="mzcur"><img src="${avatarURL(lookOf(db.students[c.sid]))}" alt="">
+        <div class="col" style="gap:3px"><span class="h sm">${over ? 'TIEMPO AGOTADO' : 'LO ESTÁ USANDO'}</span><b>${esc(db.students[c.sid].name)}</b>
+        <span class="dim">${c.mins} min · de ${mzHour(c.start)} a ${mzHour(c.end)}</span></div>
+        <span class="mzbigt">${over ? '+' : ''}${mzClock(left)}</span></div>
+      <div class="mzprog"><i style="width:${pct.toFixed(1)}%"></i></div>
+      ${mineCur || teacher ? `<button class="btn sm ${mineCur ? 'gr' : 'gh'} mzbig" data-mz="done">${mineCur ? 'HE TERMINADO' : 'LIBERAR MESHY AI'}</button>` : ''}`
+    : '<p class="mzfree">Meshy AI está libre.</p>'}
+    <span class="h sm">COLA (${q.length})</span>
+    <ol class="mzlist">${rows || '<li class="dim">Nadie esperando.</li>'}</ol>
+    ${act}
+    <a class="linkbtn" href="${MESHY_URL}" target="_blank" rel="noopener noreferrer">Abrir Meshy AI</a>
+  </div>`;
+}
+setInterval(() => renderMeshy(false), 1000);
 
 app.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;

@@ -53,6 +53,17 @@ En la pantalla de entrada hay dos pestañas: **ALUMNOS** (la app de siempre) y *
 - **Datos:** todo se guarda en `bc/agency` (`groups` y `presence`) en la misma base de datos de Firebase, con las mismas reglas abiertas de siempre. Por eso los enlaces de Drive los puede ver cualquiera que tenga la URL de la base de datos: que no haya datos personales en las carpetas.
 - **Capacidad:** la oficina tiene 43 sitios (6 mesas por zona, 8 en la central y sitios de pie). Si una zona se llena (por ejemplo, toda la clase en la misma fase), quien no cabe se sienta en la zona central o en la primera zona libre.
 
+## Turnos de Meshy AI
+
+En la esquina inferior derecha de la app (en la habitación, en la agencia y en el panel del profesor) hay un aviso pequeño que dice si **Meshy AI** está libre o quién lo está usando, con una cuenta atrás. No aparece durante el juego. Al tocarlo se despliega:
+
+- **Quién lo usa:** nombre, avatar, cuántos minutos ha pedido, de qué hora a qué hora y el tiempo que le queda. Si se pasa, el reloj se pone en rojo y cuenta los minutos de más.
+- **Cola:** al apuntarse, cada alumno elige cuánto tiempo lo va a usar (5, 10, 15, 20, 30, 45 o 60 min). La cola va por orden de llegada y muestra a qué hora le tocará, más o menos, a cada uno.
+- **Te toca:** cuando Meshy queda libre (o se acaba el tiempo del que lo usa), al primero de la cola se le ilumina el aviso en dorado y le sale un mensaje. Pulsa EMPEZAR AHORA. Si el primero no está conectado, puede empezar el siguiente que sí lo esté.
+- **Terminar:** quien lo usa pulsa HE TERMINADO para dejarlo libre. El profesor puede liberarlo y quitar a alguien de la cola.
+- Si está libre y no hay cola, cualquiera puede pulsar USARLO AHORA. Hay un enlace para abrir Meshy AI.
+- Se guarda en `bc/agency/meshy` (`cur` y `queue`).
+
 ## Probarla ahora
 
 Abre `index.html` en el navegador. **Mientras no pegues la URL de Firebase (ver abajo), los datos se guardan solo en el navegador de cada dispositivo**: lo que marque el profesor en su ordenador no lo verán los alumnos en los suyos.
