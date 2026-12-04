@@ -836,7 +836,7 @@ const SKINS  = ['#ffdcb8','#f2c9a0','#e0a878','#b9774a','#8a5230','#5e3a22'];
 const HAIRC  = ['#1f1a24','#4a2c1a','#7a4a26','#f2c25a','#d9531e','#ff5fa2','#6fe3d0','#4a6bff','#9b6bff','#e8ecff'];
 const SHIRTC = ['#6fe3d0','#ff5fa2','#ffd166','#5fd68a','#4a6bff','#9b6bff','#ff8a3d','#e8ecff','#2a2a40','#ff5a6a'];
 const PANTSC = ['#2b3a8f','#3a2f6b','#1d1d40','#5a3a2a','#2a6a5a','#7a7f9a'];
-const HAIRS = [['corto','Corto'],['largo','Largo'],['pinchos','Pinchos'],['cresta','Cresta'],['rizado','Rizado'],['coleta','Coleta'],['mono','Moño'],['rapado','Rapado'],['gorra','Gorra']];
+const HAIRS = [['corto','Corto'],['largo','Largo'],['pinchos','Pinchos'],['cresta','Cresta'],['rizado','Rizado'],['coleta','Coleta'],['mono','Moño'],['rapado','Rapado'],['gorra','Gorra'],['despeinado','Despeinado']];
 const DESIGNS = [['nada','Lisa'],['estrella','Estrella'],['corazon','Corazón'],['rayo','Rayo'],['rayas','Rayas'],['planeta','Planeta'],['gato','Gato'],['sonrisa','Sonrisa']];
 const GLASSES = [['0','Sin gafas'],['1','Gafas'],['2','De sol']];
 const PRESETS = [
@@ -873,6 +873,7 @@ const HAIR = {
   coleta: { f:CORTO, tail:1 },
   mono:   { f:{ ...CORTO, 0:'.........HHH', 1:'........AAAA' } },
   rapado: { f:{ 3:'........hhhh', 4:'.......hhhhh', 5:'......hhhhhh', 6:'......hh....', 7:'......h.....' } },
+  despeinado:{ f:{}, full:{ 0:'.........HH.............', 1:'....H...HHHH...H....H...', 2:'....HH.HHHHHHHHHH..HH...', 3:'...HHHHHHHHHHHHHHHHHHH..', 4:'..HHHHHHHHHHHHHHHHHHHHH.', 5:'.HHHHHHHHHHHHHHHHHHHHHH.', 6:'..HHHHHHHHHHHHHHHHHHHHH.', 7:'.H.HHHH.HHHHHHH.HHHHH.H.', 8:'....HHH..HH.HH...HHHH...', 9:'....HHH...H.......HHH...', 10:'....HH.............HH...', 11:'....HH.............HH...', 12:'.....H.............HH...', 13:'.....H..............H...' } },
   gorra:  { f:{ 1:'.........CCC', 2:'.......CCCCC', 3:'......CCCCCA', 4:'.....CCCCCCA', 5:'.....CCCCCCC', 6:'...ccccccccc', 7:'.....HH.....', 8:'.....HH.....', 9:'.....H......' } }
 };
 const DES = {
@@ -893,6 +894,7 @@ function avGrid(L, pose){
   if (L.sd === 'rayas') { for (const r of [19, 21, 23, 25]) for (let c = 0; c < 24; c++) if (g[r][c] === 'T') g[r][c] = 'X'; }
   else if (DES[L.sd]) DES[L.sd].forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') g[19 + j][8 + i] = ch; }));
   stamp(hs.f);
+  if (hs.full) stamp(hs.full, false);
   if (hs.tail) { [[3,18],[3,19],[4,19],[4,20]].forEach(([r, c]) => g[r][c] = 'H'); for (let r = 5; r <= 12; r++) g[r][19] = g[r][20] = 'H'; g[13][19] = g[14][19] = 'H'; g[4][19] = g[4][20] = 'A'; }
   if (L.gl) {
     stamp({ 9:'.......GGGG.', 10:'.......G..GG', 11:'.......G..G.', 12:'.......GGGG.' });
